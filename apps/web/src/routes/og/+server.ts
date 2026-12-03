@@ -8,21 +8,27 @@ const querySchema = z.object({
   description: z.string().max(200).optional().default('Share files instantly — no sign-up, no fuss.'),
 });
 
-const geistBold = fetch(
-  'https://cdn.jsdelivr.net/npm/geist@1.3.0/dist/fonts/geist-sans/Geist-Bold.ttf'
-).then((r) => r.arrayBuffer());
+// Loaded lazily and memoized so builds and cold starts never hit the network.
+const fontUrls = {
+  geistBold:
+    'https://cdn.jsdelivr.net/npm/geist@1.3.0/dist/fonts/geist-sans/Geist-Bold.ttf',
+  geistRegular:
+    'https://cdn.jsdelivr.net/npm/geist@1.3.0/dist/fonts/geist-sans/Geist-Regular.ttf',
+  anton: 'https://fonts.gstatic.com/s/anton/v27/1Ptgg87LROyAm0K0.ttf',
+  poppinsBold: 'https://fonts.gstatic.com/s/poppins/v24/pxiByp8kv8JHgFVrLCz7V1s.ttf',
+} as const;
 
-const geistRegular = fetch(
-  'https://cdn.jsdelivr.net/npm/geist@1.3.0/dist/fonts/geist-sans/Geist-Regular.ttf'
-).then((r) => r.arrayBuffer());
+type FontKey = keyof typeof fontUrls;
+const fontCache = new Map<FontKey, Promise<ArrayBuffer>>();
 
-const anton = fetch(
-  'https://fonts.gstatic.com/s/anton/v27/1Ptgg87LROyAm0K0.ttf'
-).then((r) => r.arrayBuffer());
-
-const poppinsBold = fetch(
-  'https://fonts.gstatic.com/s/poppins/v24/pxiByp8kv8JHgFVrLCz7V1s.ttf'
-).then((r) => r.arrayBuffer());
+function loadFont(key: FontKey): Promise<ArrayBuffer> {
+  let p = fontCache.get(key);
+  if (!p) {
+    p = fetch(fontUrls[key]).then((r) => r.arrayBuffer());
+    fontCache.set(key, p);
+  }
+  return p;
+}
 
 interface VNode {
   type: string;
@@ -83,7 +89,7 @@ export const GET: RequestHandler = async ({ url }) => {
   const { title, description } = parsed.data;
 
   const [boldData, regularData, antonData, poppinsData] = await Promise.all([
-    geistBold, geistRegular, anton, poppinsBold,
+    loadFont('geistBold'), loadFont('geistRegular'), loadFont('anton'), loadFont('poppinsBold'),
   ]);
 
   const svg = await satori(
