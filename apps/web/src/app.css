@@ -1,18 +1,53 @@
 @import "tailwindcss";
 
+/* Self-hosted fonts (latin woff2 subsets). Preloaded via app.html so first
+   paint uses the real fonts — no render-blocking third-party CSS, no
+   font-swap layout shift, no network dependency at build or runtime. */
+@font-face {
+  font-family: "Anton";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/Anton-400.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Geist";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/fonts/Geist-var.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Poppins";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/Poppins-700.woff2") format("woff2");
+}
+
 @theme {
-  --color-ink: #0F1729;
-  --color-body: #5B6472;
+  --color-ink: #0B1220;
+  --color-body: #5A6478;
   --color-surface: #FFFFFF;
-  --color-surface-alt: #F3F4F6;
+  --color-surface-alt: #F4F5F9;
+  --color-line: #E7EAF2;
   --color-accent: #2F6FEB;
+  --color-accent-deep: #1D4FD1;
   --color-accent-tint: #EAF1FE;
+  --color-lilac: #E9EDFF;
+  --color-danger: #DC2626;
+  --color-danger-tint: #FEF2F2;
   --color-ill-orange: #F5A742;
   --color-ill-mint: #7FD8C4;
   --color-ill-blue: #AEDFF7;
   --font-display: "Anton", sans-serif;
   --font-ui: "Poppins", sans-serif;
   --font-body: "Geist", sans-serif;
+  --shadow-card: 0 1px 2px rgb(11 18 32 / 0.04), 0 10px 30px rgb(11 18 32 / 0.06);
+  --shadow-lift: 0 2px 4px rgb(11 18 32 / 0.05), 0 16px 40px rgb(11 18 32 / 0.12);
+  --shadow-window: 0 4px 12px rgb(11 18 32 / 0.06), 0 28px 64px rgb(11 18 32 / 0.14);
 }
 
 html {
@@ -20,41 +55,65 @@ html {
   scroll-behavior: smooth;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
 body {
   @apply bg-surface text-body antialiased;
 }
 
+/* Fills the viewport below the sticky header (69px) so page content can be
+   vertically centered with no scrolling — used with `my-auto` on the child so
+   tall content still flows from the top instead of clipping. */
+@utility fill-viewport {
+  min-height: calc(100svh - 69px);
+}
+
+/* Hero headline: sized by BOTH viewport width and height so the full hero
+   (badge → chips) always fits above the fold on laptops and desktops. */
 @utility heading-xl {
-  @apply font-display text-5xl leading-[0.95] tracking-tight uppercase md:text-7xl lg:text-8xl;
+  @apply font-display leading-[0.95] tracking-tight uppercase;
+  font-size: clamp(2.75rem, min(7vw, 11vh), 6rem);
 }
 
 @utility heading-lg {
   @apply font-display text-4xl leading-[0.95] tracking-tight uppercase md:text-6xl;
 }
 
+@utility heading-md {
+  @apply font-display text-3xl leading-[1] tracking-tight uppercase md:text-4xl;
+}
+
+@utility eyebrow {
+  @apply inline-flex items-center gap-2 text-xs font-semibold tracking-[0.18em] text-accent uppercase;
+}
+
 @utility section-gap {
-  @apply pb-24 pt-20 md:pb-32 md:pt-28;
+  @apply pt-20 pb-24 md:pt-28 md:pb-32;
 }
 
 @utility container-narrow {
-  @apply mx-auto max-w-6xl px-5 md:px-8;
+  @apply mx-auto max-w-7xl px-5 md:px-8;
 }
 
 @utility btn-primary {
-  @apply inline-flex items-center justify-center gap-2 rounded-full bg-ink px-6 py-3 text-sm font-semibold text-white transition-all duration-200 hover:opacity-90;
+  @apply inline-flex items-center justify-center gap-2 rounded-full bg-accent px-6 py-3 text-sm font-semibold text-white transition-all duration-200 hover:-translate-y-0.5 hover:bg-accent-deep hover:shadow-lift active:translate-y-0 active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent;
   cursor: pointer;
 }
 
 @utility btn-secondary {
-  @apply inline-flex items-center justify-center gap-2 rounded-full border-2 border-ink px-6 py-3 text-sm font-semibold text-ink bg-transparent transition-all duration-200 hover:bg-ink hover:text-white;
+  @apply inline-flex items-center justify-center gap-2 rounded-full border-2 border-ink px-6 py-3 text-sm font-semibold text-ink bg-transparent transition-all duration-200 hover:-translate-y-0.5 hover:bg-ink hover:text-white hover:shadow-lift active:translate-y-0 active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent;
   cursor: pointer;
 }
 
 @utility btn-accent {
-  @apply inline-flex items-center justify-center gap-2 rounded-full bg-accent px-6 py-3 text-sm font-semibold text-white transition-all duration-200 hover:opacity-90;
+  @apply inline-flex items-center justify-center gap-2 rounded-full bg-ink px-6 py-3 text-sm font-semibold text-white transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lift active:translate-y-0 active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent;
   cursor: pointer;
 }
 
 @utility input-base {
-  @apply w-full rounded-xl border border-surface-alt bg-white px-4 py-3 text-sm outline-none transition-colors focus:border-accent focus:ring-2 focus:ring-accent/20;
+  @apply w-full rounded-2xl border border-line bg-white px-4 py-3 text-sm outline-none transition-colors focus:border-accent focus:ring-2 focus:ring-accent/20;
 }
