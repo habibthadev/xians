@@ -74,14 +74,15 @@ type CompleteResponse struct {
 }
 
 type GalleryResponse struct {
-	Slug             string     `json:"slug"`
-	Files            []FileInfo `json:"files"`
-	CreatedAt        string     `json:"createdAt"`
-	ExpiresAt        *string    `json:"expiresAt"`
-	RequiresPassword bool       `json:"requiresPassword"`
-	DownloadCount    int        `json:"downloadCount"`
-	MaxDownloads     *int       `json:"maxDownloads"`
-	Status           string     `json:"status"`
+	Slug                 string     `json:"slug"`
+	Files                []FileInfo `json:"files"`
+	CreatedAt            string     `json:"createdAt"`
+	ExpiresAt            *string    `json:"expiresAt"`
+	RequiresPassword     bool       `json:"requiresPassword"`
+	DownloadCount        int        `json:"downloadCount"`
+	MaxDownloads         *int       `json:"maxDownloads"`
+	DownloadLimitReached bool       `json:"downloadLimitReached"`
+	Status               string     `json:"status"`
 }
 
 type FileInfo struct {
