@@ -25,7 +25,7 @@ func main() {
 
 	for _, path := range []string{".env", "apps/api/.env"} {
 		if _, err := os.Stat(path); err == nil {
-			godotenv.Load(path)
+			_ = godotenv.Load(path)
 			break
 		}
 	}
