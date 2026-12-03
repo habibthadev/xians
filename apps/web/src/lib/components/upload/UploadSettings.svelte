@@ -73,7 +73,7 @@
       {#each ttlOptions as option}
         <button
           onclick={() => { ttl = option; }}
-          class="rounded-full border-2 px-4 py-2 text-sm font-semibold transition-all duration-200 {ttl === option ? 'border-ink bg-ink text-white' : 'border-surface-alt bg-transparent text-body hover:border-ink/30 hover:text-ink'}"
+          class="rounded-full border-2 px-4 py-2 text-sm font-semibold transition-all duration-200 {ttl === option ? 'border-accent bg-accent text-white shadow-card' : 'border-line bg-transparent text-body hover:border-accent/40 hover:text-ink'}"
         >
           {ttlLabel(option)}
         </button>
@@ -86,10 +86,11 @@
     <Input bind:value={maxDownloads} type="number" label="Max downloads (optional)" placeholder="No limit" />
   </div>
 
+  {#if error}
+    <p class="mb-3 rounded-xl bg-danger-tint px-4 py-3 text-sm text-danger">{error}</p>
+  {/if}
+
   <div class="mt-6 flex gap-3">
-    {#if error}
-      <p class="mb-2 text-sm text-red-500">{error}</p>
-    {/if}
     <Button variant="secondary" onclick={onBack}>Back</Button>
     <Button variant="accent" onclick={complete} disabled={isSubmitting}>
       {isSubmitting ? 'Creating...' : 'Get link'}
