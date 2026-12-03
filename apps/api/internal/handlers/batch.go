@@ -147,7 +147,13 @@ func (h *BatchHandler) GetGallery(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	w.Header().Set("Cache-Control", "public, max-age=60, s-maxage=60")
+	// Password-unlocked responses (cookie-gained access) must never be
+	// stored by shared caches, or the gated content would leak publicly.
+	if hasAccess {
+		w.Header().Set("Cache-Control", "private, max-age=0, must-revalidate")
+	} else {
+		w.Header().Set("Cache-Control", "public, max-age=60, s-maxage=60")
+	}
 	writeJSON(w, http.StatusOK, result)
 }
 
@@ -251,6 +257,8 @@ func (h *BatchHandler) DownloadZip(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusGone, "gallery is no longer available")
 		case errors.Is(err, services.ErrPasswordRequired), errors.Is(err, services.ErrInvalidPassword):
 			writeError(w, http.StatusUnauthorized, "password required")
+		case errors.Is(err, services.ErrDownloadLimitMet):
+			writeError(w, http.StatusGone, "download limit reached")
 		default:
 			writeError(w, http.StatusInternalServerError, "failed to generate zip")
 		}
