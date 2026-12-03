@@ -7,12 +7,14 @@
     variant = 'primary',
     disabled = false,
     type = 'button' as const,
+    class: className = '',
     children,
   }: {
     onclick?: () => void;
     variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'accent';
     disabled?: boolean;
     type?: 'button' | 'submit' | 'reset';
+    class?: string;
     children: Snippet;
   } = $props();
 
@@ -47,6 +49,7 @@
     disabled && 'opacity-50 cursor-not-allowed',
     !disabled && 'active:scale-[0.97]',
     !variant?.match(/^(primary|secondary|accent)$/) && 'px-6 py-3',
+    className,
   ]}
 >
   {@render children()}
