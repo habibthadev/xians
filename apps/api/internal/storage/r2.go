@@ -42,16 +42,7 @@ type ZipFileEntry struct {
 }
 
 func NewR2Client(accountID, accessKeyID, secretAccessKey, bucket, publicHost string) (*R2Client, error) {
-	resolver := aws.EndpointResolverWithOptionsFunc(func(service, region string, options ...interface{}) (aws.Endpoint, error) {
-		return aws.Endpoint{
-			URL:               fmt.Sprintf("https://%s.r2.cloudflarestorage.com", accountID),
-			HostnameImmutable: true,
-			SigningRegion:     "auto",
-		}, nil
-	})
-
 	cfg, err := config.LoadDefaultConfig(context.Background(),
-		config.WithEndpointResolverWithOptions(resolver),
 		config.WithCredentialsProvider(credentials.NewStaticCredentialsProvider(accessKeyID, secretAccessKey, "")),
 		config.WithRegion("auto"),
 	)
@@ -60,6 +51,10 @@ func NewR2Client(accountID, accessKeyID, secretAccessKey, bucket, publicHost str
 	}
 
 	client := s3.NewFromConfig(cfg, func(o *s3.Options) {
+		o.BaseEndpoint = aws.String(fmt.Sprintf("https://%s.r2.cloudflarestorage.com", accountID))
+		// Path-style keeps requests on https://<account>.r2…/<bucket>/<key>,
+		// the addressing R2 was configured and tested with.
+		o.UsePathStyle = true
 		o.RequestChecksumCalculation = aws.RequestChecksumCalculationWhenRequired
 	})
 	presign := s3.NewPresignClient(client, func(o *s3.PresignOptions) {
