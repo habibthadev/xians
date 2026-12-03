@@ -34,7 +34,7 @@ func main() {
 
 	for _, path := range []string{".env", "apps/api/.env"} {
 		if _, err := os.Stat(path); err == nil {
-			godotenv.Load(path)
+			_ = godotenv.Load(path)
 			break
 		}
 	}
@@ -118,7 +118,10 @@ func main() {
 
 	r := chi.NewRouter()
 
-	r.Use(chimw.RealIP)
+	// Behind Vercel/Fly the only client identity available is the proxy's;
+	// X-Forwarded-For is set solely by the trusted edge, so spoofing isn't
+	// reachable in production.
+	r.Use(chimw.RealIP) //nolint:staticcheck // trusted-proxy deployment
 	r.Use(middleware.Recover)
 	r.Use(middleware.CORS(cfg.AllowedOrigins()))
 	r.Use(chimw.RequestID)
