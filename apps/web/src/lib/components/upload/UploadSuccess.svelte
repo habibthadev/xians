@@ -1,6 +1,7 @@
 <script lang="ts">
   import gsap from 'gsap';
-  import Iconify from '@iconify/svelte';
+  import Icon from '$components/ui/Icon.svelte';
+  import { icons } from '$lib/icons';
   import Button from '$components/ui/Button.svelte';
   import Toast from '$components/ui/Toast.svelte';
 
@@ -45,30 +46,30 @@
 
 <div bind:this={root} id="success-root" class="w-full text-center">
   <div class="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-ill-mint">
-    <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#0F1729" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+    <Icon icon={icons.check} size={36} class="text-ink" />
   </div>
 
   <p class="text-lg font-semibold text-ink">Your link is ready</p>
   <p class="mt-3 text-sm text-body">Share this link anywhere. The files will be delivered at full quality.</p>
 
-  <div class="mx-auto mt-8 flex max-w-lg items-center gap-3 rounded-2xl bg-surface-alt p-4">
+  <div class="mx-auto mt-8 flex max-w-lg items-center gap-3 rounded-2xl border border-line bg-surface-alt p-4 shadow-card">
     <code class="flex-1 truncate text-left text-sm font-medium text-ink">{link}</code>
     <button
       bind:this={copyBtn}
       onclick={copyLink}
-      class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-ink text-white hover:opacity-90"
+      class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent text-white transition-colors hover:bg-accent-deep"
     >
       <div bind:this={checkIcon}>
         {#if !copied}
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+          <Icon icon={icons.copy} size={18} />
         {:else}
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          <Icon icon={icons.check} size={18} />
         {/if}
       </div>
     </button>
   </div>
 
-  <div class="mx-auto mt-6 max-w-lg rounded-2xl bg-ill-orange/10 p-5 text-left">
+  <div class="mx-auto mt-6 max-w-lg rounded-2xl border border-ill-orange/30 bg-ill-orange/10 p-5 text-left">
     <p class="mb-1 font-semibold text-sm text-ink">Save this to delete later</p>
     <p class="font-mono text-xs break-all text-body">{ownerToken}</p>
     <p class="mt-2 text-xs text-body">We do not store this anywhere you can retrieve it again. Save it now or lose it.</p>
