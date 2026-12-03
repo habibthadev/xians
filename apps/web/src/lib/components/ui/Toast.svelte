@@ -31,7 +31,7 @@
 {#if visible}
   <div
     bind:this={el}
-    class="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-full px-6 py-3.5 text-sm font-semibold text-white"
+    class="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-full px-6 py-3.5 text-sm font-semibold text-white shadow-lift"
     class:bg-ink={type === 'info'}
     class:bg-green-600={type === 'success'}
     class:bg-red-600={type === 'error'}
