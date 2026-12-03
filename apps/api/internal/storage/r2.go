@@ -5,6 +5,8 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"net/url"
+	"strings"
 	"sync"
 	"time"
 
@@ -147,7 +149,21 @@ func (r *R2Client) CompleteMultipartUpload(ctx context.Context, batchID, fileID,
 }
 
 func (r *R2Client) PresignGetURL(ctx context.Context, batchID, fileID, ext string) (string, error) {
+	return r.presignGetURL(ctx, batchID, fileID, ext, "")
+}
+
+// PresignDownloadURL returns a presigned GET URL whose response carries an
+// attachment Content-Disposition, so a redirect to R2 makes the browser save
+// the file under its original name instead of displaying it inline.
+func (r *R2Client) PresignDownloadURL(ctx context.Context, batchID, fileID, ext, filename string) (string, error) {
+	return r.presignGetURL(ctx, batchID, fileID, ext, contentDispositionAttachment(filename))
+}
+
+func (r *R2Client) presignGetURL(ctx context.Context, batchID, fileID, ext, disposition string) (string, error) {
 	cacheKey := batchID + "/" + fileID + ext
+	if disposition != "" {
+		cacheKey += "#dl"
+	}
 	if cached, ok := r.getURLCache.Load(cacheKey); ok {
 		entry := cached.(cacheEntry)
 		if time.Now().Before(entry.expiresAt) {
@@ -157,10 +173,14 @@ func (r *R2Client) PresignGetURL(ctx context.Context, batchID, fileID, ext strin
 	}
 
 	key := objectKey(batchID, fileID, ext)
-	req, err := r.presignLong.PresignGetObject(ctx, &s3.GetObjectInput{
+	input := &s3.GetObjectInput{
 		Bucket: &r.bucket,
 		Key:    &key,
-	})
+	}
+	if disposition != "" {
+		input.ResponseContentDisposition = &disposition
+	}
+	req, err := r.presignLong.PresignGetObject(ctx, input)
 	if err != nil {
 		return "", fmt.Errorf("presign get: %w", err)
 	}
@@ -170,6 +190,33 @@ func (r *R2Client) PresignGetURL(ctx context.Context, batchID, fileID, ext strin
 		expiresAt: time.Now().Add(50 * time.Minute),
 	})
 	return req.URL, nil
+}
+
+// contentDispositionAttachment builds an RFC 6266 Content-Disposition value
+// that forces a download. It carries an ASCII-only quoted filename plus an
+// RFC 5987 UTF-8 filename* so non-ASCII names survive intact, and strips CR/LF
+// so the header can never be split.
+func contentDispositionAttachment(name string) string {
+	name = strings.ReplaceAll(strings.ReplaceAll(name, "\r", ""), "\n", "")
+	if name == "" {
+		name = "download"
+	}
+
+	var fallback strings.Builder
+	for _, r := range name {
+		if r >= 0x20 && r < 0x7f && r != '"' && r != '\\' {
+			fallback.WriteRune(r)
+		} else {
+			fallback.WriteRune('_')
+		}
+	}
+	fb := fallback.String()
+	if fb == "" {
+		fb = "download"
+	}
+
+	encoded := strings.ReplaceAll(url.QueryEscape(name), "+", "%20")
+	return fmt.Sprintf(`attachment; filename="%s"; filename*=UTF-8''%s`, fb, encoded)
 }
 
 func (r *R2Client) HeadObject(ctx context.Context, batchID, fileID, ext string) (bool, error) {
