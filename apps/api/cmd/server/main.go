@@ -85,10 +85,36 @@ func main() {
 	gallerySvc := services.NewGalleryService(repo, r2Client)
 	cleanupSvc := services.NewCleanupService(repo, r2Client)
 	batchHandler := handlers.NewBatchHandler(uploadSvc, gallerySvc)
-	cronHandler := handlers.NewCronHandler(cleanupSvc)
+	cronHandler := handlers.NewCronHandler(cleanupSvc, cfg.QstashCurrentSigningKey, cfg.QstashNextSigningKey)
 
 	handlers.SetJWTSecret(cfg.JWTSecret)
-	handlers.SetCronSecret(cfg.CronSecret)
+
+	if cfg.QstashCurrentSigningKey == "" && cfg.QstashNextSigningKey == "" {
+		log.Warn().Msg("QSTASH signing keys unset: /api/cron/cleanup will reject requests")
+	}
+
+	// In-process fallback for environments QStash cannot reach (local dev,
+	// long-running self-hosted): sweeps every CLEANUP_INTERVAL_MINUTES
+	// (first run one minute after boot; 0 disables).
+	if cfg.CleanupIntervalMin > 0 {
+		go func() {
+			sweep := func() {
+				ctx, cancel := context.WithTimeout(context.Background(), 4*time.Minute)
+				defer cancel()
+				if err := cleanupSvc.CleanupExpired(ctx); err != nil {
+					log.Error().Err(err).Msg("periodic cleanup failed")
+				}
+			}
+			time.Sleep(time.Minute)
+			sweep()
+			ticker := time.NewTicker(time.Duration(cfg.CleanupIntervalMin) * time.Minute)
+			defer ticker.Stop()
+			for range ticker.C {
+				sweep()
+			}
+		}()
+		log.Info().Int("minutes", cfg.CleanupIntervalMin).Msg("periodic cleanup scheduled")
+	}
 
 	r := chi.NewRouter()
 
@@ -105,8 +131,7 @@ func main() {
 	r.Route("/api", func(r chi.Router) {
 		r.Get("/health", batchHandler.Health)
 
-		// Vercel Cron triggers this (see vercel.json); replaces cmd/reaper
-		// as the scheduled cleanup job.
+		// QStash delivers the scheduled cleanup; see README "Deployment".
 		r.Get("/cron/cleanup", cronHandler.Cleanup)
 
 		r.Route("/batches", func(r chi.Router) {
