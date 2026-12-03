@@ -32,7 +32,7 @@ func main() {
 	}
 
 	missing := []string{}
-	for _, k := range []string{"R2_ACCOUNT_ID", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY", "R2_BUCKET_NAME", "R2_PUBLIC_HOSTNAME"} {
+	for _, k := range []string{"R2_ACCOUNT_ID", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY", "R2_BUCKET_NAME"} {
 		if os.Getenv(k) == "" {
 			missing = append(missing, k)
 		}
@@ -132,14 +132,18 @@ func main() {
 	}
 	fmt.Println("OK    object deleted")
 
-	// 8. public hostname reachability
+	// 8. public hostname reachability (optional; R2_PUBLIC_HOSTNAME may be unset)
 	host := strings.TrimSuffix(os.Getenv("R2_PUBLIC_HOSTNAME"), "/")
-	hresp, err := http.Get(host)
-	if err != nil {
-		fmt.Printf("WARN  public hostname unreachable: %v\n", err)
+	if host == "" {
+		fmt.Println("SKIP public hostname (R2_PUBLIC_HOSTNAME not set)")
 	} else {
-		hresp.Body.Close()
-		fmt.Printf("OK    public hostname reachable (%s)\n", hresp.Status)
+		hresp, err := http.Get(host)
+		if err != nil {
+			fmt.Printf("WARN  public hostname unreachable: %v\n", err)
+		} else {
+			hresp.Body.Close()
+			fmt.Printf("OK    public hostname reachable (%s)\n", hresp.Status)
+		}
 	}
 
 	fmt.Println("\nAll R2 checks passed.")
