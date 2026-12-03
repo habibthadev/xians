@@ -28,9 +28,9 @@
     bind:value
     {oninput}
     id={inputId}
-    class="input-base {error ? '!border-red-500 focus:!ring-red-500/20' : ''}"
+    class="input-base {error ? '!border-danger focus:!border-danger focus:!ring-danger/20' : ''}"
   />
   {#if error}
-    <p class="text-xs font-medium text-red-500">{error}</p>
+    <p class="text-xs font-medium text-danger">{error}</p>
   {/if}
 </div>
