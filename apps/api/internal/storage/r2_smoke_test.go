@@ -15,6 +15,9 @@ import (
 // and confirms none remain.
 func TestR2AbortStrayMultipart(t *testing.T) {
 	_ = godotenv.Load("../../.env")
+	if os.Getenv("R2_ACCOUNT_ID") == "" {
+		t.Skip("R2 credentials not set; skipping live R2 test")
+	}
 	c, err := NewR2Client(
 		os.Getenv("R2_ACCOUNT_ID"),
 		os.Getenv("R2_ACCESS_KEY_ID"),
