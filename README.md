@@ -96,7 +96,8 @@ cp apps/web/.env.example apps/web/.env
 | `R2_PUBLIC_HOSTNAME` | R2 public bucket hostname (for presigned URLs) |
 | `ALLOWED_ORIGIN` | CORS origin (e.g. `http://localhost:5173` for dev) |
 | `PORT` | Server port (default: 8080 locally, 80 on Vercel) |
-| `CRON_SECRET` | Bearer token for `/api/cron/cleanup` (Vercel Cron) |
+| `QSTASH_CURRENT_SIGNING_KEY` | QStash signing key for `/api/cron/cleanup` verification |
+| `QSTASH_NEXT_SIGNING_KEY` | QStash next signing key (key rotation) |
 | `AUTO_MIGRATE` | Run schema migrations on startup (default: `true`) |
 | `DB_MAX_OPEN_CONNS` | Postgres connections per instance (default: 5) |
 | `DB_MAX_IDLE_CONNS` | Idle Postgres connections per instance (default: 2) |
@@ -191,7 +192,7 @@ internal/
 | `GET` | `/api/g/{slug}/zip` | Download all files as ZIP (streamed) |
 | `POST` | `/api/g/{slug}/report` | Report a gallery |
 | `DELETE` | `/api/g/{slug}` | Delete gallery (requires owner token) |
-| `GET` | `/api/cron/cleanup` | Cleanup expired galleries (Vercel Cron, auth via `CRON_SECRET`) |
+| `GET` | `/api/cron/cleanup` | Cleanup expired galleries (QStash schedule, signature-verified) |
 | `GET` | `/api/health` | Health check |
 
 ## Deployment
@@ -213,13 +214,26 @@ project settings; the code also defaults to 80 when `VERCEL` is set).
    | `JWT_SIGNING_SECRET` | ≥ 32 chars |
    | `ALLOWED_ORIGIN` | Web origin, e.g. `https://xians.vercel.app` |
    | `PORT` | `80` |
-   | `CRON_SECRET` | Random string; Vercel Cron sends it as `Authorization: Bearer …` |
+   | `QSTASH_CURRENT_SIGNING_KEY` / `QSTASH_NEXT_SIGNING_KEY` | From the Upstash Console (QStash → Signing Keys); verifies cleanup deliveries |
    | `AUTO_MIGRATE` | `true` for the first deploy, `false` afterwards (optional) |
    | `DB_MAX_OPEN_CONNS` / `DB_MAX_IDLE_CONNS` | Keep small; each instance pools its own connections |
 
-3. Deploy. `vercel.json` already registers a daily cron
-   (`0 3 * * *`) hitting `GET /api/cron/cleanup`, which replaces the old
-   `cmd/reaper` job (`cmd/reaper` still exists for manual runs).
+3. Deploy. Then create the daily cleanup schedule in **Upstash QStash**
+   (replaces the old `cmd/reaper` job; `cmd/reaper` still exists for manual
+   runs):
+
+   ```bash
+   curl -XPOST \
+     -H "Authorization: Bearer $QSTASH_TOKEN" \
+     -H "Content-type: application/json" \
+     -H "Upstash-Cron: 0 3 * * *" \
+     -d '{}' \
+     "https://qstash.upstash.io/v2/schedules/https://<api-host>/api/cron/cleanup"
+   ```
+
+   QStash signs each delivery (`Upstash-Signature`), which the API verifies
+   with the signing keys — no other auth is accepted. Manage schedules in
+   the [Upstash Console](https://console.upstash.com/qstash).
 4. In the **web** project, set `PUBLIC_API_URL` / `API_URL` to the API
    project's URL (e.g. `https://xians-api.vercel.app`).
 
@@ -233,8 +247,8 @@ Why this works on Vercel:
   (which would hit the 4.5 MB body / request-duration limits).
 - **Rate limits live in Postgres** (`rate_limits` table), so they hold across
   instances and cold starts.
-- **Cleanup runs via Vercel Cron** instead of a resident process (instances
-  scale to zero after 5 minutes without traffic).
+- **Cleanup runs on a QStash schedule** instead of a resident process
+  (instances scale to zero after 5 minutes without traffic).
 - The connection pool is capped per instance to avoid exhausting Postgres.
 
 The legacy `POST /api/batches/{id}/files/{fileId}/upload` proxy endpoint is
