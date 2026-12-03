@@ -10,9 +10,6 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
-env:
-  FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
-
 jobs:
   api:
     name: API - lint / vet / test / build
@@ -30,13 +27,23 @@ jobs:
           cache-dependency-path: apps/api/go.sum
 
       - name: golangci-lint
-        run: go install github.com/golangci/golangci-lint/cmd/golangci-lint@latest && golangci-lint run
+        run: |
+          go install github.com/golangci/golangci-lint/cmd/golangci-lint@v1.64.8
+          "$(go env GOPATH)/bin/golangci-lint" run
 
       - name: go vet
         run: go vet ./...
 
       - name: go test
         run: go test -v -race -count=1 -coverprofile=coverage.out ./...
+        env:
+          # Live R2 tests self-skip when these are unset (e.g. fork PRs);
+          # add repo secrets to run them for real.
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+          R2_PUBLIC_HOSTNAME: ${{ secrets.R2_PUBLIC_HOSTNAME }}
 
       - name: go build
         run: go build ./...
@@ -72,15 +79,3 @@ jobs:
 
       - name: build
         run: pnpm build
-
-  deploy:
-    if: github.ref == 'refs/heads/main'
-    needs: [api, web]
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: superfly/flyctl-actions/setup-flyctl@master
-
-      - name: Deploy API
-        run: flyctl deploy --config apps/api/fly.toml --remote-only
