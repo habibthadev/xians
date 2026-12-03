@@ -1,5 +1,7 @@
 <script lang="ts">
   import gsap from 'gsap';
+  import Icon from '$components/ui/Icon.svelte';
+  import { icons } from '$lib/icons';
   import type { FileInfo } from '@xians/shared-types';
   import { API_BASE } from '$lib/api/env';
 
@@ -63,11 +65,11 @@
           download
           class="btn-primary !px-4 !py-2 !text-xs"
         >
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <Icon icon={icons.download} size={14} />
           Download
         </a>
-        <button onclick={close} class="flex h-9 w-9 items-center justify-center rounded-full text-body hover:bg-surface-alt hover:text-ink" aria-label="Close">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        <button onclick={close} class="flex h-9 w-9 items-center justify-center rounded-full text-body transition-colors hover:bg-surface-alt hover:text-ink" aria-label="Close">
+          <Icon icon={icons.close} size={20} />
         </button>
       </div>
     </div>
