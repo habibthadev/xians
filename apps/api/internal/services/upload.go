@@ -252,8 +252,9 @@ func (s *GalleryService) GetGallery(ctx context.Context, slug string, hasAccess 
 		return nil, ErrGalleryNotActive
 	}
 
-	// check status in handler layer too (defense in depth)
-	if batch.Status == models.BatchStatusReported || batch.Status == models.BatchStatusExpired || batch.Status == models.BatchStatusDeleted {
+	// Enforce expiry directly: the status-flip cron may not have run yet
+	// (e.g. locally or after downtime), so a past deadline must still gate.
+	if batch.ExpiresAt != nil && batch.ExpiresAt.Before(time.Now()) {
 		return nil, ErrGalleryNotActive
 	}
 
@@ -284,15 +285,20 @@ func (s *GalleryService) GetGallery(ctx context.Context, slug string, hasAccess 
 		}
 	}
 
+	limitReached := batch.MaxDownloads != nil &&
+		*batch.MaxDownloads > 0 &&
+		batch.DownloadCount >= *batch.MaxDownloads
+
 	return &models.GalleryResponse{
-		Slug:             batch.Slug,
-		Files:            fileInfos,
-		CreatedAt:        batch.CreatedAt.Format(time.RFC3339),
-		ExpiresAt:        expiresAt,
-		RequiresPassword: false,
-		DownloadCount:    batch.DownloadCount,
-		MaxDownloads:     batch.MaxDownloads,
-		Status:           string(batch.Status),
+		Slug:                 batch.Slug,
+		Files:                fileInfos,
+		CreatedAt:            batch.CreatedAt.Format(time.RFC3339),
+		ExpiresAt:            expiresAt,
+		RequiresPassword:     false,
+		DownloadCount:        batch.DownloadCount,
+		MaxDownloads:         batch.MaxDownloads,
+		DownloadLimitReached: limitReached,
+		Status:               string(batch.Status),
 	}, nil
 }
 
@@ -305,6 +311,9 @@ func (s *GalleryService) Unlock(ctx context.Context, slug, password string) (str
 		return "", ErrPasswordRequired
 	}
 	if batch.Status != models.BatchStatusActive {
+		return "", ErrGalleryNotActive
+	}
+	if batch.ExpiresAt != nil && batch.ExpiresAt.Before(time.Now()) {
 		return "", ErrGalleryNotActive
 	}
 
@@ -325,6 +334,9 @@ func (s *GalleryService) resolveFileAccess(ctx context.Context, slug, fileID str
 	if batch == nil || batch.Status != models.BatchStatusActive {
 		return nil, nil, ErrGalleryNotActive
 	}
+	if batch.ExpiresAt != nil && batch.ExpiresAt.Before(time.Now()) {
+		return nil, nil, ErrGalleryNotActive
+	}
 
 	if batch.PasswordHash != nil && !hasAccess {
 		return nil, nil, ErrPasswordRequired
@@ -338,11 +350,18 @@ func (s *GalleryService) resolveFileAccess(ctx context.Context, slug, fileID str
 	return nil, nil, ErrBatchNotFound
 }
 
-func (s *GalleryService) presignFile(ctx context.Context, batch *models.Batch, file *models.File) (string, error) {
+func (s *GalleryService) presignFile(ctx context.Context, batch *models.Batch, file *models.File, download bool) (string, error) {
 	supported := getAllSupportedTypes()
 	ext, ok := supported[file.ContentType]
 	if !ok {
 		ext = ""
+	}
+	if download {
+		url, err := s.store.PresignDownloadURL(ctx, batch.Slug, file.ID, ext, file.OriginalName)
+		if err != nil {
+			return "", fmt.Errorf("presign download: %w", err)
+		}
+		return url, nil
 	}
 	url, err := s.store.PresignGetURL(ctx, batch.Slug, file.ID, ext)
 	if err != nil {
@@ -359,7 +378,8 @@ func (s *GalleryService) GetFileDownloadURL(ctx context.Context, slug, fileID st
 		return "", err
 	}
 
-	if batch.MaxDownloads != nil {
+	// A limit of 0 (or nil) means unlimited; only a positive limit gates.
+	if batch.MaxDownloads != nil && *batch.MaxDownloads > 0 {
 		ok, err := s.repo.AtomicIncrementDownload(ctx, slug, *batch.MaxDownloads)
 		if err != nil {
 			return "", fmt.Errorf("increment download: %w", err)
@@ -375,7 +395,7 @@ func (s *GalleryService) GetFileDownloadURL(ctx context.Context, slug, fileID st
 		}
 	}
 
-	return s.presignFile(ctx, batch, file)
+	return s.presignFile(ctx, batch, file, true)
 }
 
 // GetFileViewURL returns a presigned URL for inline viewing without counting
@@ -386,7 +406,7 @@ func (s *GalleryService) GetFileViewURL(ctx context.Context, slug, fileID string
 	if err != nil {
 		return "", err
 	}
-	return s.presignFile(ctx, batch, file)
+	return s.presignFile(ctx, batch, file, false)
 }
 
 func (s *GalleryService) StreamZip(ctx context.Context, slug string, w http.ResponseWriter, hasAccess bool) error {
@@ -397,9 +417,27 @@ func (s *GalleryService) StreamZip(ctx context.Context, slug string, w http.Resp
 	if batch == nil || batch.Status != models.BatchStatusActive {
 		return ErrGalleryNotActive
 	}
+	if batch.ExpiresAt != nil && batch.ExpiresAt.Before(time.Now()) {
+		return ErrGalleryNotActive
+	}
 
 	if batch.PasswordHash != nil && !hasAccess {
 		return ErrPasswordRequired
+	}
+
+	// Count the whole zip as one download toward the gallery limit.
+	// Done before writing headers so a rejection returns a JSON error
+	// instead of a corrupt zip stream.
+	if batch.MaxDownloads != nil && *batch.MaxDownloads > 0 {
+		ok, err := s.repo.AtomicIncrementDownload(ctx, slug, *batch.MaxDownloads)
+		if err != nil {
+			return fmt.Errorf("increment download: %w", err)
+		}
+		if !ok {
+			return ErrDownloadLimitMet
+		}
+	} else if _, err := s.repo.AtomicIncrementDownload(ctx, slug, 0); err != nil {
+		return fmt.Errorf("increment download: %w", err)
 	}
 
 	supported := getAllSupportedTypes()
@@ -480,11 +518,11 @@ func (s *CleanupService) CleanupExpired(ctx context.Context) error {
 	for _, b := range expired {
 		log.Ctx(ctx).Info().Str("slug", b.Slug).Msg("cleaning expired batch")
 		if err := s.store.ListAndDeleteBatchObjects(ctx, b.Slug); err != nil {
-			log.Ctx(ctx).Error().Err(err).Str("slug", b.Slug).Msg("failed to delete R2 objects, skipping mongo delete")
+			log.Ctx(ctx).Error().Err(err).Str("slug", b.Slug).Msg("failed to delete R2 objects, skipping batch row delete")
 			continue
 		}
 		if err := s.repo.DeleteByID(ctx, b.ID); err != nil {
-			log.Ctx(ctx).Error().Err(err).Str("slug", b.Slug).Msg("failed to delete mongo doc")
+			log.Ctx(ctx).Error().Err(err).Str("slug", b.Slug).Msg("failed to delete batch row")
 		}
 	}
 
@@ -500,7 +538,7 @@ func (s *CleanupService) CleanupExpired(ctx context.Context) error {
 			log.Ctx(ctx).Warn().Err(err).Str("slug", b.Slug).Msg("failed to delete R2 objects for stale batch")
 		}
 		if err := s.repo.DeleteByID(ctx, b.ID); err != nil {
-			log.Ctx(ctx).Error().Err(err).Str("slug", b.Slug).Msg("failed to delete stale mongo doc")
+			log.Ctx(ctx).Error().Err(err).Str("slug", b.Slug).Msg("failed to delete stale batch row")
 		}
 	}
 
