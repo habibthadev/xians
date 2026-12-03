@@ -50,9 +50,15 @@ func setGalleryCookie(w http.ResponseWriter, slug string, r *http.Request) {
 		return
 	}
 
-	// SameSite=None requires Secure. TLS terminates at the proxy (Fly.io /
-	// Vercel), so r.TLS is nil there — trust X-Forwarded-Proto instead.
+	// SameSite=None requires Secure, and browsers reject Secure cookies on
+	// plain http — so use Lax locally and None only behind TLS (Fly.io /
+	// Vercel terminate TLS at the proxy; r.TLS is nil there, so trust
+	// X-Forwarded-Proto instead).
 	secure := r.TLS != nil || r.Header.Get("X-Forwarded-Proto") == "https"
+	sameSite := http.SameSiteLaxMode
+	if secure {
+		sameSite = http.SameSiteNoneMode
+	}
 
 	http.SetCookie(w, &http.Cookie{
 		Name:     "gallery_access",
@@ -60,7 +66,7 @@ func setGalleryCookie(w http.ResponseWriter, slug string, r *http.Request) {
 		Path:     "/api",
 		MaxAge:   3600,
 		HttpOnly: true,
-		SameSite: http.SameSiteNoneMode,
+		SameSite: sameSite,
 		Secure:   secure,
 	})
 }
