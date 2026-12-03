@@ -2,7 +2,7 @@ import { API_URL } from '$env/static/private';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ params, fetch, setHeaders }) => {
-  const apiUrl = API_URL || 'http://localhost:8080';
+  const apiUrl = API_URL || 'http://localhost:8082';
   const slug = params.slug;
 
   try {
@@ -15,16 +15,26 @@ export const load: PageServerLoad = async ({ params, fetch, setHeaders }) => {
         return {
           slug,
           requiresPassword: true,
+          status: res.status,
           title: 'Password-Protected Gallery - xians',
           description: 'This gallery requires a password to view.',
+        };
+      }
+      if (res.status === 410) {
+        return {
+          slug,
+          requiresPassword: false,
+          status: res.status,
+          title: 'Gallery Expired - xians',
+          description: 'This gallery has expired.',
         };
       }
       return {
         slug,
         requiresPassword: false,
+        status: res.status,
         title: 'Gallery Not Found - xians',
         description: 'This gallery does not exist or has expired.',
-        status: res.status,
       };
     }
 
@@ -41,6 +51,7 @@ export const load: PageServerLoad = async ({ params, fetch, setHeaders }) => {
     return {
       slug,
       requiresPassword: false,
+      status: 200,
       title,
       description,
       files: data.files || [],
@@ -48,11 +59,14 @@ export const load: PageServerLoad = async ({ params, fetch, setHeaders }) => {
       expiresAt: data.expiresAt,
       downloadCount: data.downloadCount,
       maxDownloads: data.maxDownloads,
+      downloadLimitReached: data.downloadLimitReached ?? false,
     };
   } catch {
+    // SSR couldn't reach the API — status 0 tells the client to retry.
     return {
       slug,
       requiresPassword: false,
+      status: 0,
       title: 'Gallery - xians',
       description: 'Shared media gallery',
     };
