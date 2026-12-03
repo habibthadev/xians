@@ -51,8 +51,8 @@ xians/
 
 ### Infrastructure
 - **Frontend host**: Vercel (Node.js 22.x, serverless functions)
-- **Backend host**: Vercel (Go framework preset; Fly.io kept as rollback)
-- **Database**: PostgreSQL (managed, e.g. Neon, Fly Postgres)
+- **Backend host**: Vercel (Go framework preset)
+- **Database**: PostgreSQL (managed, e.g. Neon or Supabase)
 - **Storage**: Cloudflare R2 (S3-compatible, no egress fees)
 - **Package manager**: pnpm workspaces
 
@@ -218,7 +218,8 @@ project settings; the code also defaults to 80 when `VERCEL` is set).
    | `AUTO_MIGRATE` | `true` for the first deploy, `false` afterwards (optional) |
    | `DB_MAX_OPEN_CONNS` / `DB_MAX_IDLE_CONNS` | Keep small; each instance pools its own connections |
 
-3. Deploy. Then create the daily cleanup schedule in **Upstash QStash**
+3. Deploy by pushing to `main` — Vercel's Git integration handles the
+   build. Then create the daily cleanup schedule in **Upstash QStash**
    (replaces the old `cmd/reaper` job; `cmd/reaper` still exists for manual
    runs):
 
@@ -254,25 +255,6 @@ Why this works on Vercel:
 The legacy `POST /api/batches/{id}/files/{fileId}/upload` proxy endpoint is
 capped at 4.5 MB (Vercel's request body limit); the app itself uses
 presigned URLs.
-
-### API → Fly.io (alternative / rollback)
-
-```bash
-cd apps/api
-
-# Launch with docker build
-flyctl launch --no-deploy
-
-# Set secrets (never in fly.toml)
-flyctl secrets set DATABASE_URL="..." R2_ACCOUNT_ID="..." R2_ACCESS_KEY_ID="..." \
-  R2_SECRET_ACCESS_KEY="..." R2_BUCKET_NAME="..." R2_PUBLIC_HOSTNAME="..." \
-  JWT_SIGNING_SECRET="..."
-
-# Deploy
-flyctl deploy
-```
-
-Non-secret config like `ALLOWED_ORIGIN` and rate limits are in `fly.toml`.
 
 ### Web → Vercel
 
