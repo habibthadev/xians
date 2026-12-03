@@ -28,7 +28,8 @@
     "vite": "^6.0.0"
   },
   "dependencies": {
-    "@iconify/svelte": "^4.1.0",
+    "@hugeicons/core-free-icons": "^4.4.0",
+    "@hugeicons/svelte": "^1.1.5",
     "@resvg/resvg-js": "^2.6.2",
     "@tanstack/svelte-query": "^5.60.0",
     "@xians/shared-types": "workspace:*",
