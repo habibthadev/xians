@@ -4,6 +4,8 @@
   import type { FileInfo } from '@xians/shared-types';
   import MediaCard from './MediaCard.svelte';
   import Lightbox from './Lightbox.svelte';
+  import Icon from '$components/ui/Icon.svelte';
+  import { icons } from '$lib/icons';
   import { API_BASE } from '$lib/api/env';
 
   let {
@@ -46,22 +48,39 @@
 </script>
 
 <div>
-  <div class="mb-8">
+  <div class="mb-8 rounded-[1.5rem] border border-ink/5 bg-surface p-6 shadow-card md:p-7">
     <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-      <div>
-        <p class="text-lg font-semibold text-ink">Gallery</p>
-        <p class="mt-2 text-sm text-body">
-          {files.length} file{files.length !== 1 ? 's' : ''} - {(totalSize / 1024 / 1024).toFixed(1)} MB total
-        </p>
-        {#if expiresAt}
-          <p class="mt-1 text-sm text-body">Expires {new Date(expiresAt).toLocaleDateString()}</p>
-        {/if}
-        {#if maxDownloads}
-          <p class="mt-1 text-sm text-body">{downloadCount}/{maxDownloads} downloads</p>
-        {/if}
+      <div class="flex items-start gap-4">
+        <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-accent-tint text-accent shadow-card">
+          <Icon icon={icons.image} size={22} />
+        </span>
+        <div>
+          <p class="font-display text-2xl text-ink uppercase">Gallery</p>
+          <div class="mt-3 flex flex-wrap gap-2">
+            <span class="inline-flex items-center gap-1.5 rounded-full bg-accent-tint px-3 py-1.5 text-xs font-medium text-accent">
+              <Icon icon={icons.image} size={13} />
+              {files.length} file{files.length !== 1 ? 's' : ''}
+            </span>
+            <span class="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface-alt px-3 py-1.5 text-xs font-medium text-body">
+              {(totalSize / 1024 / 1024).toFixed(1)} MB total
+            </span>
+            {#if expiresAt}
+              <span class="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface-alt px-3 py-1.5 text-xs font-medium text-body">
+                <Icon icon={icons.clock} size={13} />
+                Expires {new Date(expiresAt).toLocaleDateString()}
+              </span>
+            {/if}
+            {#if maxDownloads != null && maxDownloads > 0}
+              <span class="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface-alt px-3 py-1.5 text-xs font-medium text-body">
+                <Icon icon={icons.download} size={13} />
+                {downloadCount}/{maxDownloads} downloads
+              </span>
+            {/if}
+          </div>
+        </div>
       </div>
-      <a href={zipUrl} class="btn-primary">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      <a href={zipUrl} class="btn-primary shrink-0">
+        <Icon icon={icons.download} size={15} />
         Download all
       </a>
     </div>
