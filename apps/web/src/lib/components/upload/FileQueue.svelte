@@ -1,6 +1,7 @@
 <script lang="ts">
   import gsap from 'gsap';
-  import Iconify from '@iconify/svelte';
+  import Icon from '$components/ui/Icon.svelte';
+  import { icons } from '$lib/icons';
   import Button from '$components/ui/Button.svelte';
   import ProgressBar from './ProgressBar.svelte';
   import { API_BASE } from '$lib/api/env';
@@ -180,7 +181,7 @@
 
 <div bind:this={container} class="w-full">
   {#if validationErrors.length > 0}
-    <div class="mb-4 rounded-2xl bg-red-50 p-4 text-sm text-red-700">
+    <div class="mb-4 rounded-2xl bg-danger-tint p-4 text-sm text-danger">
       {#each validationErrors as err}
         <p>{err}</p>
       {/each}
@@ -189,7 +190,7 @@
 
   <div class="flex flex-col gap-2">
     {#if isUploading || fileStates.some((fs) => fs.status === 'done')}
-      <div class="mb-1 flex items-center gap-3 rounded-2xl bg-surface-alt px-4 py-2.5">
+      <div class="mb-1 flex items-center gap-3 rounded-2xl border border-line bg-surface-alt px-4 py-2.5">
         <div class="h-2 flex-1 overflow-hidden rounded-full bg-ink/10">
           {#key totalProgress}
             <div class="h-full rounded-full bg-accent transition-all duration-300 ease-out" style="width: {totalProgress}%"></div>
@@ -199,15 +200,15 @@
       </div>
     {/if}
     {#each fileStates as state}
-      <div class="flex items-center gap-3 rounded-2xl bg-surface-alt p-3">
+      <div class="flex items-center gap-3 rounded-2xl border border-line bg-surface p-3">
         <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent/10 text-accent">
-          <Iconify icon={state.file.type.startsWith('video') ? 'tabler:video' : state.file.type === 'image/gif' ? 'tabler:gif' : 'tabler:photo'} class="h-4 w-4" />
+          <Icon icon={state.file.type.startsWith('video') ? icons.video : state.file.type === 'image/gif' ? icons.gif : icons.image} size={16} />
         </div>
         <div class="min-w-0 flex-1">
           <p class="truncate text-sm font-medium text-ink">{state.file.name}</p>
           <p class="text-xs text-body">{(state.file.size / 1024 / 1024).toFixed(1)} MB</p>
           {#if state.error}
-            <p class="text-xs text-red-500">{state.error}</p>
+            <p class="text-xs text-danger">{state.error}</p>
           {/if}
         </div>
         <div class="shrink-0">
@@ -215,10 +216,10 @@
             <ProgressBar value={state.progress} />
           {:else if state.status === 'done'}
             <div class="flex h-7 w-7 items-center justify-center rounded-full bg-ill-mint">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#0F1729" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              <Icon icon={icons.check} size={14} class="text-ink" />
             </div>
           {:else if state.status === 'error'}
-            <button onclick={() => retryFile(state)} class="text-xs font-medium text-red-500 hover:opacity-80">Retry</button>
+            <button onclick={() => retryFile(state)} class="text-xs font-medium text-danger hover:opacity-80">Retry</button>
           {:else}
             <span class="text-xs text-body">Pending</span>
           {/if}
