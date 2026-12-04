@@ -2,6 +2,7 @@
   import gsap from 'gsap';
   import Icon from '$components/ui/Icon.svelte';
   import { icons } from '$lib/icons';
+  import { ACCEPT } from '$lib/api/formats';
 
   let {
     onFilesSelected,
@@ -88,11 +89,17 @@
     <span class="rounded-full border border-line bg-surface px-3 py-1.5">JPG</span>
     <span class="rounded-full border border-line bg-surface px-3 py-1.5">PNG</span>
     <span class="rounded-full border border-line bg-surface px-3 py-1.5">WebP</span>
+    <span class="rounded-full border border-line bg-surface px-3 py-1.5">AVIF</span>
     <span class="rounded-full border border-line bg-surface px-3 py-1.5">GIF</span>
+    <span class="rounded-full border border-line bg-surface px-3 py-1.5">HEIC</span>
     <span class="rounded-full border border-line bg-surface px-3 py-1.5">MP4</span>
     <span class="rounded-full border border-line bg-surface px-3 py-1.5">MOV</span>
     <span class="rounded-full border border-line bg-surface px-3 py-1.5">WebM</span>
+    <span class="rounded-full border border-line bg-surface px-3 py-1.5">MKV</span>
+    <span class="rounded-full border border-line bg-surface px-3 py-1.5">AVI</span>
+    <span class="rounded-full border border-line bg-surface px-3 py-1.5">3GP</span>
+    <span class="rounded-full border border-line bg-surface px-3 py-1.5" title="BMP, TIFF, HEIF, MPEG, OGV, M4V">+6 more</span>
     <span>up to 100MB each</span>
   </div>
-  <input bind:this={input} type="file" class="hidden" multiple accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime,video/webm" onchange={handleFilePick} />
+  <input bind:this={input} type="file" class="hidden" multiple accept={ACCEPT} onchange={handleFilePick} />
 </div>
