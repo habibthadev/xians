@@ -5,6 +5,7 @@
   import Button from '$components/ui/Button.svelte';
   import ProgressBar from './ProgressBar.svelte';
   import { API_BASE } from '$lib/api/env';
+import { resolveContentType } from '$lib/api/formats';
 
   let {
     files,
@@ -45,11 +46,6 @@
     return () => ctx.revert();
   });
 
-  const allowedTypes = new Set([
-    'image/jpeg', 'image/png', 'image/webp', 'image/gif',
-    'video/mp4', 'video/quicktime', 'video/webm',
-  ]);
-
   let validationErrors: string[] = $state([]);
 
   function validate(): boolean {
@@ -61,9 +57,14 @@
     for (const f of files) {
       if (f.size === 0) validationErrors.push(`${f.name}: file is empty`);
       else if (f.size > 100 * 1024 * 1024) validationErrors.push(`${f.name}: exceeds 100MB limit`);
-      else if (!allowedTypes.has(f.type)) validationErrors.push(`${f.name}: unsupported file type`);
+      else if (!resolveContentType(f)) validationErrors.push(`${f.name}: unsupported file type`);
     }
     return validationErrors.length === 0;
+  }
+
+  function fileIcon(f: File) {
+    const t = resolveContentType(f);
+    return t?.startsWith('video') ? icons.video : t === 'image/gif' ? icons.gif : icons.image;
   }
 
   async function startUpload() {
@@ -80,7 +81,7 @@
       const manifest = fileStates.map((fs) => ({
         name: fs.file.name,
         sizeBytes: fs.file.size,
-        contentType: fs.file.type,
+        contentType: resolveContentType(fs.file) ?? fs.file.type,
       }));
 
       try {
@@ -159,7 +160,7 @@
       };
 
       xhr.open('PUT', state.uploadUrl!, true);
-      xhr.setRequestHeader('Content-Type', state.file.type);
+      xhr.setRequestHeader('Content-Type', resolveContentType(state.file) ?? state.file.type);
       xhr.send(state.file);
     });
   }
@@ -202,7 +203,7 @@
     {#each fileStates as state}
       <div class="flex items-center gap-3 rounded-2xl border border-line bg-surface p-3">
         <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent/10 text-accent">
-          <Icon icon={state.file.type.startsWith('video') ? icons.video : state.file.type === 'image/gif' ? icons.gif : icons.image} size={16} />
+          <Icon icon={fileIcon(state.file)} size={16} />
         </div>
         <div class="min-w-0 flex-1">
           <p class="truncate text-sm font-medium text-ink">{state.file.name}</p>
