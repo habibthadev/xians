@@ -5,7 +5,12 @@ import { z } from "zod";
 export const FileManifestEntrySchema = z.object({
   name: z.string().min(1).max(255),
   sizeBytes: z.number().int().positive(),
-  contentType: z.enum(["image/jpeg", "image/png", "image/webp", "image/gif", "video/mp4", "video/quicktime", "video/webm"]),
+  contentType: z.enum([
+    "image/jpeg", "image/png", "image/webp", "image/gif", "image/avif",
+    "image/bmp", "image/heic", "image/heif", "image/tiff",
+    "video/mp4", "video/quicktime", "video/webm", "video/x-matroska",
+    "video/x-msvideo", "video/mpeg", "video/3gpp", "video/ogg", "video/x-m4v",
+  ]),
 });
 
 export const InitBatchRequestSchema = z.object({
