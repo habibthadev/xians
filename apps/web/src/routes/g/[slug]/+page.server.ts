@@ -1,8 +1,8 @@
-import { API_URL } from '$env/static/private';
+import { env } from '$env/dynamic/private';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ params, fetch, setHeaders }) => {
-  const apiUrl = API_URL || 'http://localhost:8082';
+  const apiUrl = (env.API_URL || 'http://localhost:8082').replace(/\/+$/, '');
   const slug = params.slug;
 
   try {
