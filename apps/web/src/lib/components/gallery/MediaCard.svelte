@@ -18,6 +18,8 @@
   const isGif = $derived(file.contentType === 'image/gif');
   const viewUrl = $derived(`${API_BASE}/api/g/${slug}/files/${file.id}/view`);
   const downloadUrl = $derived(`${API_BASE}/api/g/${slug}/files/${file.id}`);
+
+  let imgFailed = $state(false);
 </script>
 
 <div
@@ -34,11 +36,17 @@
         <span class="text-xs font-medium text-body">{file.contentType.split('/')[1].toUpperCase()}</span>
       </div>
     </div>
+  {:else if imgFailed}
+    <div class="flex aspect-square w-full flex-col items-center justify-center gap-2 bg-surface-alt text-body">
+      <Icon icon={icons.image} size={40} />
+      <span class="text-xs font-medium">{file.contentType.split('/')[1].toUpperCase()}</span>
+    </div>
   {:else}
     <img
       src={viewUrl}
       alt={file.originalName}
       loading="lazy"
+      onerror={() => (imgFailed = true)}
       class="aspect-square w-full object-cover transition-transform duration-500 group-hover:scale-[1.06]"
     />
   {/if}
