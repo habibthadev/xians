@@ -20,6 +20,14 @@
 
   const viewUrl = $derived(`${API_BASE}/api/g/${slug}/files/${file.id}/view`);
   const downloadUrl = $derived(`${API_BASE}/api/g/${slug}/files/${file.id}`);
+  const isVideo = $derived(file.contentType.startsWith('video/'));
+
+  let failed = $state(false);
+
+  $effect(() => {
+    file.id;
+    failed = false;
+  });
 
   $effect(() => {
     const ctx = gsap.context(() => {
@@ -74,10 +82,16 @@
       </div>
     </div>
     <div class="flex items-center justify-center p-4">
-      {#if file.contentType.startsWith('video/')}
-        <video src={viewUrl} controls class="max-h-[70vh] max-w-full rounded-xl"></video>
+      {#if failed}
+        <div class="flex flex-col items-center gap-4 rounded-3xl bg-surface-alt px-10 py-12 text-center">
+          <Icon icon={isVideo ? icons.video : icons.image} size={48} />
+          <p class="text-sm text-body">Preview unavailable — your browser can't open this format.</p>
+          <a href={downloadUrl} download class="btn-primary !px-4 !py-2 !text-xs">Download</a>
+        </div>
+      {:else if isVideo}
+        <video src={viewUrl} controls onerror={() => (failed = true)} class="max-h-[70vh] max-w-full rounded-xl"></video>
       {:else}
-        <img src={viewUrl} alt={file.originalName} class="max-h-[70vh] max-w-full rounded-xl object-contain" />
+        <img src={viewUrl} alt={file.originalName} onerror={() => (failed = true)} class="max-h-[70vh] max-w-full rounded-xl object-contain" />
       {/if}
     </div>
   </div>
