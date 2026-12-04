@@ -44,11 +44,22 @@ var (
 		"image/png":  ".png",
 		"image/webp": ".webp",
 		"image/gif":  ".gif",
+		"image/avif": ".avif",
+		"image/bmp":  ".bmp",
+		"image/heic": ".heic",
+		"image/heif": ".heif",
+		"image/tiff": ".tiff",
 	}
 	supportedVideoTypes = map[string]string{
-		"video/mp4":       ".mp4",
-		"video/quicktime": ".mov",
-		"video/webm":      ".webm",
+		"video/mp4":        ".mp4",
+		"video/quicktime":  ".mov",
+		"video/webm":       ".webm",
+		"video/x-matroska": ".mkv",
+		"video/x-msvideo":  ".avi",
+		"video/mpeg":       ".mpeg",
+		"video/3gpp":       ".3gp",
+		"video/ogg":        ".ogv",
+		"video/x-m4v":      ".m4v",
 	}
 )
 
